@@ -321,13 +321,15 @@ QtObject {
                 return { label: pane1 + "  |  " + pane2 };
         }
         switch (true) {
+        case path === "/":
+            return { label: pane1, glyph: "hard_drive" };
         case path === RecentService.path:
             return { label: pane1, glyph: "history" };
         case path === TrashService.filesPath:
         case path === TrashService.path:
             return { label: pane1, glyph: "delete" };
-        case path === "/":
-            return { label: pane1, glyph: "hard_drive" };
+        case ArchiveService.rootByName(path) !== "":
+            return { label: pane1, glyph: "folder_zip" };
         case path.startsWith(Paths.strip(Paths.runtimeDir) + "/gvfs/"):
             return { label: pane1, iconName: "folder-remote", path };
         default:
