@@ -8,6 +8,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import qs.DCommon.FileBrowser
+import "../DCommon/Common/WindowFit.js" as WindowFit
 
 FloatingWindow {
     id: window
@@ -57,16 +58,16 @@ FloatingWindow {
     readonly property bool lastActive: WindowService.lastActiveId === windowId
     readonly property var previewTarget: {
         const entries = selectedEntries();
-        return entries.length === 1 ? entries[0] : null;
+        return entries.length === 1 && !activePane.archiveActive ? entries[0] : null;
     }
     readonly property bool previewExpandable: preview.supports(previewTarget)
 
     Component.onDestruction: FileOpsService.forget(opScope)
 
     title: tabManager.folderTitle(currentPath)
-    implicitWidth: SessionData.windowWidth
-    implicitHeight: SessionData.windowHeight
-    minimumSize: Qt.size(FilesMetrics.windowMinWidth, FilesMetrics.windowMinHeight)
+    implicitWidth: WindowFit.width(window, SessionData.windowWidth)
+    implicitHeight: WindowFit.height(window, SessionData.windowHeight)
+    minimumSize: WindowFit.minimumSize(window, FilesMetrics.windowMinWidth, FilesMetrics.windowMinHeight)
     color: Theme.windowSurface
     surfaceFormat.opaque: false
     visible: true
@@ -188,8 +189,13 @@ FloatingWindow {
     }
 
     function openArchive(path, inNewTab) {
+        if (SettingsData.archiveOpen === "browse" && ArchiveService.rootByName(path) === path) {
+            ArchiveService.adopt(path);
+            openPath(path, inNewTab);
+            return;
+        }
         openPath(FilePaths.parentOf(path), inNewTab);
-        if (!SettingsData.extractOnOpen) {
+        if (SettingsData.archiveOpen === "app") {
             activePane.reveal([path]);
             return;
         }
@@ -345,6 +351,10 @@ FloatingWindow {
     Connections {
         target: NetworkService
 
+        function onMountsAdded(paths) {
+            tabManager.reloadMounts(paths);
+        }
+
         function onMountsRemoved(paths) {
             tabManager.closeMounts(paths);
         }
@@ -405,6 +415,8 @@ FloatingWindow {
         onEmptyTrashRequested: window.actions.runAction("emptyTrash")
         onRemoveFromRecentRequested: window.actions.runAction("removeFromRecent")
         onClearRecentRequested: window.actions.runAction("clearRecent")
+        onExtractRequested: everything => window.actions.runAction(everything ? "extractAll" : "extractTo")
+        onArchivePasswordRequested: archive => FileOpsService.unlockArchive(archive)
         onFilterRequested: text => topbar.openFilter(text)
         onFilterFocusRequested: topbar.focusFilter()
         onPathChanged: {
@@ -615,7 +627,7 @@ FloatingWindow {
                     placeTitle: window.splitView ? window.title : window.activePane.placeTitle
                     selectionCount: window.activePane.editingPath ? 0 : window.selectedPaths().length
                     selectionBytes: window.activePane.body.selectedBytes()
-                    selectionActions: !window.activePane.virtualActive
+                    selectionActions: !window.activePane.virtualActive && !window.activePane.archiveActive
                     showTabOverview: true
                     overviewOpen: window.overviewOpen
                     tabCount: window.tabManager.tabs.length
@@ -627,6 +639,7 @@ FloatingWindow {
                     previewExpandable: window.previewExpandable
                     trashActive: window.activePane.trashActive
                     recentActive: window.activePane.recentActive
+                    readOnly: window.activePane.archiveActive
                     filterText: window.activePane.nameFilter
                     currentPath: window.currentPath
                     onFilterChanged: text => window.activePane.nameFilter = text
@@ -809,7 +822,7 @@ FloatingWindow {
                 anchors.right: parent.right
                 expandable: window.previewExpandable
                 body: window.activePane.body
-                open: window.previewOpen && !window.activePane.body.columnsMode
+                open: window.previewOpen && !window.activePane.body.columnsMode && !window.activePane.archiveActive
                 available: content.width
                 preferredWidth: CacheData.previewWidth
                 onResized: width => window.activePane.setPreviewWidth(width)
@@ -835,6 +848,7 @@ FloatingWindow {
             anchorItem: surface
             opScope: window.opScope
             currentPath: window.currentPath
+            internalOnly: window.activePane.archiveActive
             onTrashRequested: (paths, subject) => window.paneActions.trashPaths(paths, subject)
         }
 

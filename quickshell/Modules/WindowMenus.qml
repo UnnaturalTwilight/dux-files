@@ -117,6 +117,10 @@ Item {
         placeMenu.present(kind, path, source, pointX, pointY);
     }
 
+    function presentMountMenu(mount, source, pointX, pointY) {
+        placeMenu.presentMount(mount, source, pointX, pointY);
+    }
+
     function presentTabMenu(index, source, pointX, pointY) {
         tabMenu.present(index, source, pointX, pointY);
     }
@@ -136,7 +140,9 @@ Item {
         extractable: live && menus.selectionIsExtractable()
         inResults: live && menus.mainWindow.activePane.resultsActive
         inTrash: live && menus.mainWindow.activePane.trashActive
+        trashAvailable: !live || NetworkService.trashable(menus.mainWindow.selectedPaths())
         inRecent: live && menus.mainWindow.activePane.recentActive
+        inArchive: live && menus.mainWindow.activePane.archiveActive
         selectedBookmarked: live && menus.selectionIsDirectory() && BookmarksService.has(menus.mainWindow.selectedPaths()[0] ?? "")
         onActionTriggered: id => menus.mainWindow.actions.runAction(id)
         onClosed: live = false
@@ -160,6 +166,7 @@ Item {
         onRemoveRequested: path => BookmarksService.remove(path)
         onCopyPathRequested: path => menus.mainWindow.paneActions.copyText(path)
         onPropertiesRequested: path => menus.mainWindow.dialogs.showPropertiesFor([path])
+        onMountToggled: mount => NetworkService.toggle(mount)
         onEmptyTrashRequested: menus.mainWindow.dialogs.confirmEmptyTrash()
         onClearRecentRequested: menus.mainWindow.dialogs.confirmClearRecent()
     }
@@ -259,6 +266,7 @@ Item {
         hiddenShown: menus.mainWindow.showHidden
         inTrash: menus.mainWindow.activePane.trashActive
         inRecent: menus.mainWindow.activePane.recentActive
+        inArchive: menus.mainWindow.activePane.archiveActive
         trashCount: TrashService.count
         recentCount: menus.mainWindow.activePane.recentView?.model.total ?? 0
         onActionTriggered: id => menus.mainWindow.actions.runAction(id)

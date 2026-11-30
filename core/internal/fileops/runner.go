@@ -69,6 +69,7 @@ func borrowChunk() *[]byte {
 func execute(j *job) error {
 	r := &runner{job: j, stater: j.mgr.stater, scanned: map[string]scanResult{}}
 	defer j.tick(true)
+	j.network.Store(j.spec.onNetwork())
 
 	switch j.spec.kind {
 	case KindCopy:
@@ -105,6 +106,8 @@ func execute(j *job) error {
 		return r.newFolderWith()
 	case KindPasteImage:
 		return r.pasteImage()
+	case KindUnlockArchive:
+		return r.unlockArchive()
 	}
 	return errors.New("unknown operation: " + string(j.spec.kind))
 }
