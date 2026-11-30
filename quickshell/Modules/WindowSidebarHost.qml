@@ -72,7 +72,6 @@ Item {
         id: sidebar
 
         anchors.margins: FilesMetrics.sidebarPadding
-        anchors.topMargin: compact ? FilesMetrics.sidebarPadding : 0
         currentPath: host.mainWindow.currentPath
         onVisibleChanged: {
             if (visible)
