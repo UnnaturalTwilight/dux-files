@@ -285,6 +285,22 @@ FloatingWindow {
         return selectedEntries()[0] ?? null;
     }
 
+    function editorContains(position) {
+        const inTopbar = topbar.mapFromItem(surface, position.x, position.y);
+        if (topbar.searchFocused && topbar.searchContains(inTopbar.x, inTopbar.y))
+            return true;
+        if (!window.splitView)
+            return primaryPane.editingPath && topbar.pathContains(inTopbar.x, inTopbar.y);
+        for (const pane of [primaryPane, secondPane]) {
+            if (!pane || !pane.editingPath)
+                continue;
+            const inPane = pane.mapFromItem(surface, position.x, position.y);
+            if (inPane.x >= FilesMetrics.paneBodyMarginH && inPane.x <= pane.width - FilesMetrics.paneBodyMarginH && inPane.y >= FilesMetrics.paneBodyMargin && inPane.y <= FilesMetrics.paneBodyMargin + FileBrowserMetrics.pathPillHeight)
+                return true;
+        }
+        return false;
+    }
+
     function dismissEditors(position) {
         for (const pane of [primaryPane, secondPane]) {
             if (!pane)
@@ -397,7 +413,7 @@ FloatingWindow {
         onItemMenuRequested: (index, pointX, pointY, modifiers) => window.menus.showItemMenu(pointX, pointY)
         onBackgroundMenuRequested: (pointX, pointY) => window.menus.showBackgroundMenu(pointX, pointY)
         onDropRequested: (paths, dest, action) => window.drag.applyDrop(paths, dest, action)
-        onDragRequested: paths => window.drag.beginDrag(paths, window.firstSelected())
+        onDragRequested: (paths, entry) => window.drag.beginDrag(paths, entry)
         onRenameRequested: (target, name) => FileOpsService.rename(target, name, window.opScope)
         onSortRequested: key => pane.toggleSort(key)
         onColumnsMenuRequested: (pointX, pointY) => window.menus.showColumnsMenu(pointX, pointY)
@@ -624,6 +640,7 @@ FloatingWindow {
                     showViewControls: false
                     flatNavigation: true
                     hostsPath: true
+                    pathEditing: window.activePane.editingPath
                     placeTitle: window.splitView ? window.title : window.activePane.placeTitle
                     selectionCount: window.activePane.editingPath ? 0 : window.selectedPaths().length
                     selectionBytes: window.activePane.body.selectedBytes()
@@ -853,12 +870,26 @@ FloatingWindow {
         }
 
         Item {
+            readonly property bool editorActive: primaryPane.editingPath || (window.secondPane?.editingPath ?? false) || topbar.searchFocused
+
             anchors.fill: parent
             z: 1
 
+            HoverHandler {
+                id: hoverTracker
+
+                enabled: parent.editorActive
+            }
+
+            HoverHandler {
+                enabled: parent.editorActive && !window.editorContains(hoverTracker.point.position)
+                blocking: true
+                cursorShape: Qt.ArrowCursor
+            }
+
             TapHandler {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                enabled: primaryPane.editingPath || (window.secondPane?.editingPath ?? false) || topbar.searchFocused
+                enabled: parent.editorActive
                 onPressedChanged: {
                     if (pressed)
                         window.dismissEditors(point.position);
@@ -963,7 +994,10 @@ FloatingWindow {
     }
 
     Toast {
-        anchors.fill: surface
+        x: surface.x + content.x + card.x
+        y: surface.y + content.y + card.y
+        width: card.width
+        height: card.height
         shown: window.lastActive
     }
 }
