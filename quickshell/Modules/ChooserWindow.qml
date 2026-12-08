@@ -92,6 +92,8 @@ FloatingWindow {
     readonly property bool textEditing: surface.focusItem instanceof TextInput || surface.focusItem instanceof TextEdit
     readonly property bool dialogOpen: overwriteDialog.visible || connectDialog.visible || unlockDialog.visible || conflictDialog.visible || errorDialog.visible || credentialDialog.visible || paneActions.trashDialogOpen
 
+    appId: "dev.duxlabs.files.chooser"
+    foreignParent: request.parentWindow ?? ""
     title: (request?.title ?? "") !== "" ? request.title : defaultTitle
     implicitWidth: WindowFit.width(window, FileBrowserMetrics.pickerWidth)
     implicitHeight: WindowFit.height(window, FileBrowserMetrics.pickerHeight)
@@ -108,17 +110,12 @@ FloatingWindow {
         blurWidth: window.width
         blurHeight: window.height
     }
-    Component.onCompleted: {
-        if ("appId" in window)
-            window.appId = "dev.duxlabs.files.chooser";
-        start();
-    }
+    Component.onCompleted: start()
     Component.onDestruction: FileOpsService.forget(opScope)
 
     function start() {
         if (!request)
             return;
-        setForeignParent();
         const saved = FileBrowserSettings.load("chooser");
         restoring = true;
         viewMode = saved.viewMode || SettingsData.defaultView;
@@ -136,12 +133,6 @@ FloatingWindow {
         nameField.text = request.currentName ?? "";
         openStart(saved.lastPath);
         focusStart();
-    }
-
-    function setForeignParent() {
-        if (window.foreignParent === undefined)
-            return;
-        window.foreignParent = request.parentWindow ?? "";
     }
 
     function openStart(lastPath) {

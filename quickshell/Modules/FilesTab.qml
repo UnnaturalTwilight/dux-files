@@ -97,6 +97,7 @@ StyledButton {
         size: Theme.iconSizeSmall
         color: tab.contentColor
         tint: tab.look?.color || "transparent"
+        symbolic: true
     }
 
     StyledText {
