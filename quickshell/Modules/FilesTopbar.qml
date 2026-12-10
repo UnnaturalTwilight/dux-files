@@ -63,7 +63,6 @@ Item {
 
     readonly property bool virtualActive: trashActive || recentActive
     readonly property bool creationBlocked: virtualActive || readOnly
-    readonly property bool sidebarToggleOnly: showSidebarToggle && compact
     readonly property color restingColor: hostsPath ? "transparent" : Theme.chipLayer
     readonly property var viewModes: allViewModes.filter(mode => allowColumns || mode.value !== "columns")
     readonly property var allViewModes: [
