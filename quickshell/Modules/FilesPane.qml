@@ -586,7 +586,6 @@ FocusScope {
         showSelectionFooter: pane.framed
         previewDrawer: pane.internalPreview && !pane.archiveActive
         previewOpen: pane.previewOpen
-        previewExpandable: pane.previewExpandable
         previewWidth: CacheData.previewWidth
         previewKeys: true
         cutSet: pane.cutSet
@@ -642,7 +641,6 @@ FocusScope {
         onColumnPaneResizeRequested: width => SessionData.columnPaneWidth = width
         onPreviewToggleRequested: pane.previewToggleRequested()
         onPreviewKeyRequested: (action, step) => pane.previewKeyRequested(action, step)
-        onPreviewExpandRequested: pane.previewExpandRequested()
         onPreviewResized: width => pane.setPreviewWidth(width)
         onFocusRequested: pane.focusRequested()
         onTabRequested: target => pane.tabRequested(target)
