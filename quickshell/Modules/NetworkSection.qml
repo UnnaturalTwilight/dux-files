@@ -48,6 +48,7 @@ FilePlaceSection {
         visible: NetworkService.available
         label: I18n.tr("Connect to Server…", "sidebar entry opening the connect to server dialog")
         glyph: "language"
+        preferGlyph: true
         busy: NetworkService.connecting
         onClicked: section.connectRequested()
     }

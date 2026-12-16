@@ -4,6 +4,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.DCommon.FileBrowser
+import qs.DCommon.Widgets
 
 Item {
     id: menus
@@ -125,6 +126,11 @@ Item {
         tabMenu.present(index, source, pointX, pointY);
     }
 
+    function presentWindowMenu(source, pointX, pointY) {
+        const point = source.mapToItem(menus.anchorItem, pointX, pointY);
+        windowMenu.openAt(point.x, point.y);
+    }
+
     FileContextMenu {
         id: itemMenu
 
@@ -172,7 +178,7 @@ Item {
         onClearRecentRequested: menus.mainWindow.dialogs.confirmClearRecent()
     }
 
-    FileMenu {
+    DMenu {
         id: tabMenu
 
         property int index: -1
@@ -185,7 +191,7 @@ Item {
             openAt(point.x, point.y);
         }
 
-        FileMenuItem {
+        DMenuItem {
             text: I18n.tr("Duplicate tab", "tab context menu entry opening a copy of this tab beside it")
             iconName: "tab_duplicate"
             onClicked: {
@@ -194,7 +200,7 @@ Item {
             }
         }
 
-        FileMenuItem {
+        DMenuItem {
             text: I18n.tr("Reopen the closed tab", "keyboard shortcut")
             iconName: "history"
             enabled: menus.mainWindow.tabManager.closedTabs.length > 0
@@ -204,9 +210,9 @@ Item {
             }
         }
 
-        FileMenuDivider {}
+        DMenuDivider {}
 
-        FileMenuItem {
+        DMenuItem {
             text: I18n.tr("Close tab", "tooltip on the button closing a tab")
             iconName: "close"
             enabled: menus.mainWindow.tabManager.tabs.length > 1
@@ -216,7 +222,7 @@ Item {
             }
         }
 
-        FileMenuItem {
+        DMenuItem {
             text: I18n.tr("Close other tabs", "tab context menu entry closing every tab but this one")
             iconName: "tab_close"
             enabled: menus.mainWindow.tabManager.tabs.length > 1
@@ -226,7 +232,7 @@ Item {
             }
         }
 
-        FileMenuItem {
+        DMenuItem {
             text: I18n.tr("Close tabs to the right", "tab context menu entry closing the tabs after this one")
             iconName: "tab_close_right"
             enabled: tabMenu.index < menus.mainWindow.tabManager.tabs.length - 1
@@ -237,7 +243,34 @@ Item {
         }
     }
 
-    FileMenu {
+    DMenu {
+        id: windowMenu
+
+        readonly property var controls: menus.mainWindow.windowControls
+
+        anchorItem: menus.anchorItem
+
+        DMenuItem {
+            visible: windowMenu.controls.canMaximize
+            text: menus.mainWindow.maximized ? I18n.tr("Restore", "window menu entry returning a maximized window to its size") : I18n.tr("Maximize", "window menu entry filling the screen with the window")
+            iconName: menus.mainWindow.maximized ? "fullscreen_exit" : "fullscreen"
+            onClicked: {
+                windowMenu.close();
+                windowMenu.controls.tryToggleMaximize();
+            }
+        }
+
+        DMenuItem {
+            text: FileActions.label("closeWindow")
+            iconName: FileActions.icon("closeWindow")
+            onClicked: {
+                windowMenu.close();
+                menus.mainWindow.requestClose();
+            }
+        }
+    }
+
+    DMenu {
         id: columnsMenu
 
         anchorItem: menus.anchorItem
@@ -245,7 +278,7 @@ Item {
         Repeater {
             model: FileColumns.optional
 
-            FileMenuItem {
+            DMenuItem {
                 required property var modelData
 
                 text: FileColumns.label(modelData.id)
@@ -273,7 +306,7 @@ Item {
         onActionTriggered: id => menus.mainWindow.actions.runAction(id)
     }
 
-    FileMenu {
+    DMenu {
         id: openWithMenu
 
         property var apps: []
@@ -287,7 +320,7 @@ Item {
         Repeater {
             model: openWithMenu.apps
 
-            FileMenuItem {
+            DMenuItem {
                 required property var modelData
 
                 text: modelData.name
@@ -300,11 +333,11 @@ Item {
             }
         }
 
-        FileMenuDivider {
+        DMenuDivider {
             visible: openWithMenu.apps.length > 0
         }
 
-        FileMenuItem {
+        DMenuItem {
             text: I18n.tr("Other application…", "open with menu entry opening the full application picker")
             iconName: "more_horiz"
             onClicked: {

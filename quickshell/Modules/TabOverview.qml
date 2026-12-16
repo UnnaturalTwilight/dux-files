@@ -197,12 +197,13 @@ Item {
 
                             FileIcon {
                                 anchors.centerIn: parent
-                                iconName: overview.titleFor(overview.tabs[tabCard.index])?.iconName ?? "folder"
                                 iconOverride: tabCard.look?.icon ?? ""
-                                glyph: overview.titleFor(overview.tabs[tabCard.index])?.glyph ?? ""
+                                glyph: overview.titleFor(overview.tabs[tabCard.index])?.icon ?? "folder"
+                                preferGlyph: true
                                 size: Theme.iconSizeSmall
                                 color: tabCard.contentColor
                                 tint: tabCard.look?.color || "transparent"
+                                symbolic: true
                             }
                         }
 
@@ -214,7 +215,7 @@ Item {
                             anchors.leftMargin: Theme.spacingS
                             anchors.rightMargin: Theme.spacingXS
                             anchors.verticalCenter: closeButton.verticalCenter
-                            text: overview.titleFor(overview.tabs[tabCard.index])?.label
+                            text: overview.titleFor(overview.tabs[tabCard.index])?.title
                             color: tabCard.contentColor
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium

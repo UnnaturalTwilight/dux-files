@@ -12,6 +12,9 @@ QtObject {
     required property bool primary
 
     property var tabs: []
+    // ListModel rows let the tab strip animate inserts, removals and moves.
+    readonly property ListModel tabModel: ListModel {}
+    property int nextTabId: 0
     property int currentTab: 0
     property var closedTabs: []
     property bool applyingTab: false
@@ -21,6 +24,21 @@ QtObject {
 
     signal activePaneRequested(int index)
     signal dropRequested(var paths, string dest, string action)
+
+    // Structural edits sync tabModel first, so this only rebuilds on a wholesale assignment.
+    onTabsChanged: {
+        if (tabModel.count === tabs.length)
+            return;
+        tabModel.clear();
+        for (let i = 0; i < tabs.length; i++)
+            tabModel.append(modelRow());
+    }
+
+    function modelRow() {
+        return {
+            "tabId": nextTabId++
+        };
+    }
 
     function tabState(index) {
         return tabs[index] ?? null;
@@ -82,6 +100,7 @@ QtObject {
                 null],
             "active": 0
         });
+        tabModel.append(modelRow());
         tabs = next;
         if (background) {
             persistTabs();
@@ -114,6 +133,7 @@ QtObject {
         const next = tabs.slice();
         const index = Math.min(closed.index, next.length);
         next.splice(index, 0, closed.state);
+        tabModel.insert(index, modelRow());
         tabs = next;
         currentTab = index;
         applyTab(index);
@@ -128,6 +148,7 @@ QtObject {
         const next = tabs.slice();
         const moved = next.splice(from, 1)[0];
         next.splice(to, 0, moved);
+        tabModel.move(from, to, 1);
         tabs = next;
         currentTab = next.indexOf(current);
         persistTabs();
@@ -143,6 +164,8 @@ QtObject {
                     "index": index,
                     "state": tabs[index]
                 }))).slice(-FilesMetrics.closedTabHistory);
+        for (const index of closing.slice().sort((a, b) => b - a))
+            tabModel.remove(index);
         const kept = tabs.filter((_, index) => !closing.includes(index));
         tabs = kept;
         const index = kept.indexOf(current);
@@ -260,6 +283,7 @@ QtObject {
         captureTabs();
         const next = tabs.slice();
         next.splice(index + 1, 0, Object.assign({}, tabs[index]));
+        tabModel.insert(index + 1, modelRow());
         tabs = next;
         currentTab = index + 1;
         applyTab(currentTab);
@@ -283,58 +307,60 @@ QtObject {
         dropRequested(paths, dest, DragService.overrideFor(drop.proposedAction));
     }
 
-    function folderTitle(path) {
-        if (!path)
-            return "";
-        if (path === TrashService.filesPath)
-            return I18n.tr("Trash", "trash view header and sidebar entry");
-        if (path === RecentService.path)
-            return I18n.tr("Recent", "recent files view header and sidebar entry");
-        if (path === Paths.strip(Paths.home))
-            return I18n.tr("Home", "sidebar entry for the user's home folder");
-        if (path === "/")
-            return "/";
-        if (path.startsWith(Paths.strip(Paths.runtimeDir) + "/gvfs/")) {
-            let type = "", data = {}, subpath = "";
-            path.replace(Paths.strip(Paths.runtimeDir) + "/gvfs/", "").split(/[:\/]/).map((s, i) => {
-                if (i === 0) type = s;
-                else if (i === 1) s.split(",").map((d) => { let [k, v] = d.split("="); data[k] = v; });
-                else subpath += "/" + s;
-            });
-
-            if (type === "smb-share")
-                return (subpath ? FilePaths.baseName(subpath) : data.share) + " on " + data.server;
-            if (data.host)
-                return (subpath ? FilePaths.baseName(subpath) + " on " : "") + (data.user ? data.user + "@" : "") + data.host;
-
-            return subpath ? FilePaths.baseName(subpath) : type + "://" + path.replace(Paths.strip(Paths.runtimeDir) + "/gvfs/" + type + ":", "");
+    function folderLabel(path) {
+        if (!path) { return { title: "", icon: "folder" }; }
+        switch (true) {
+            case path === "/":
+                return { title: "/", icon: "hard_drive" };
+            case path === Paths.strip(Paths.home):
+                return { title: I18n.tr("Home", "sidebar entry for the user's home folder"), icon: "home" };
+            case path === RecentService.path:
+                return { title: I18n.tr("Recent", "recent files view header and sidebar entry"), icon: "history" };
+            case path === TrashService.path:
+            case path === TrashService.filesPath:
+                return { title: I18n.tr("Trash", "trash view header and sidebar entry"), icon: "delete" };
+            case ArchiveService.rootByName(path) !== "":
+                return { title: FilePaths.baseName(path), icon: "folder_zip" };
+            case path.startsWith(Paths.strip(Paths.runtimeDir) + "/gvfs/"):
+                return gvfsLabel(path);
+            default: {
+                const icon = Paths.glyphIcon(FolderAppearances.lookup(path)?.icon || DirectoryService.userDirs.find(dir => dir.path === path)?.iconName);
+                return { title: FilePaths.baseName(path), icon: icon || "folder", path };
+            }
         }
-        return FilePaths.baseName(path);
+    }
+
+    function gvfsLabel(path) {
+        let type = "", data = {}, subpath = "";
+        let title = "", icon = "folder";
+        path.replace(Paths.strip(Paths.runtimeDir) + "/gvfs/", "").split(/[:\/]/).map((s, i) => {
+            if (i === 0) type = s;
+            else if (i === 1) s.split(",").map((d) => { let [k, v] = d.split("="); data[k] = v; });
+            else subpath += "/" + s;
+        });
+
+        if (type === "smb-share") {
+            title = (subpath ? FilePaths.baseName(subpath) : data.share) + " on " + data.server;
+            icon = "lan";
+        } else if (data.host) {
+            title = (subpath ? FilePaths.baseName(subpath) + " on " : "") + (data.user ? data.user + "@" : "") + data.host;
+            icon = type === "mtp" ? "mobile" : "lan";
+        } else {
+            title = subpath ? FilePaths.baseName(subpath) : type + "://" + path.replace(Paths.strip(Paths.runtimeDir) + "/gvfs/" + type + ":", "");
+        }
+
+        return { title, icon: Paths.glyphIcon(FolderAppearances.lookup(path)?.icon) || icon, path };
     }
 
     function tabLabel(state) {
         const path = state?.panes?.[0]?.path ?? "";
-        const pane1 = folderTitle(path);
+        const pane1 = folderLabel(path);
         if (secondPane && state?.panes?.[1]?.path !== state?.panes?.[0]?.path) {
-            const pane2 = folderTitle(state?.panes?.[1]?.path);
-            if (pane2 && pane1 !== pane2)
-                return { label: pane1 + "  |  " + pane2 };
+            const pane2 = folderLabel(state?.panes?.[1]?.path);
+            if (pane2 && pane1.title !== pane2.title)
+                return { title: pane1.title + "  |  " + pane2.title };
         }
-        switch (true) {
-        case path === "/":
-            return { label: pane1, glyph: "hard_drive" };
-        case path === RecentService.path:
-            return { label: pane1, glyph: "history" };
-        case path === TrashService.filesPath:
-        case path === TrashService.path:
-            return { label: pane1, glyph: "delete" };
-        case ArchiveService.rootByName(path) !== "":
-            return { label: pane1, glyph: "folder_zip" };
-        case path.startsWith(Paths.strip(Paths.runtimeDir) + "/gvfs/"):
-            return { label: pane1, iconName: "folder-remote", path };
-        default:
-            return { label: pane1, iconName: DirectoryService.userDirs.find(dir => dir.path === path)?.iconName, path };
-        }
+        return pane1;
     }
 
     function persistTabs() {

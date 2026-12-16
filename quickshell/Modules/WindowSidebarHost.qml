@@ -4,6 +4,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.DCommon.Common as DC
+import qs.DCommon.Widgets
 
 Item {
     id: host
@@ -17,9 +18,11 @@ Item {
 
     readonly property bool compact: width < FilesMetrics.sidebarOverlayBreakpoint
     readonly property bool docked: !compact
-    readonly property bool rail: docked && SettingsData.sidebarCollapsed
+    readonly property bool dockedOpen: docked && !SettingsData.sidebarCollapsed
     readonly property bool focused: ItemTree.isInside(focusItem, dockedSidebar) || ItemTree.isInside(focusItem, overlaySidebar)
     readonly property alias dockedWidth: sidebarSlot.width
+    readonly property alias dockedFullWidth: sidebarSlot.expandedWidth
+    readonly property alias sliding: slideAnimation.running
 
     onCompactChanged: {
         if (!compact)
@@ -61,7 +64,7 @@ Item {
     }
 
     function dockedScrollerAt(item, x, y) {
-        if (!docked)
+        if (!dockedOpen)
             return null;
         const point = sidebarSlot.mapFromItem(item, x, y);
         const inside = point.x >= 0 && point.x <= sidebarSlot.width && point.y >= 0;
@@ -101,23 +104,22 @@ Item {
         id: sidebarSlot
 
         readonly property real maximumWidth: Math.max(FilesMetrics.sidebarMinWidth, host.width - host.contentMinWidth)
-        readonly property real expandedWidth: Math.max(FilesMetrics.sidebarMinWidth, Math.min(maximumWidth, FilesMetrics.sidebarWidth))
-        readonly property real layoutWidth: width > FilesMetrics.sidebarRailWidth ? expandedWidth : width
+        readonly property real expandedWidth: sidebarSplitter.sidebarWidth
 
         anchors.top: parent.top
         anchors.topMargin: host.dockedTop
         anchors.bottom: parent.bottom
         anchors.left: parent.left
-        width: {
-            if (!host.docked)
-                return 0;
-            return host.rail ? FilesMetrics.sidebarRailWidth : expandedWidth;
-        }
+        property real openness: host.dockedOpen ? 1 : 0
+
+        width: expandedWidth * openness
         clip: true
 
-        Behavior on width {
+        Behavior on openness {
             enabled: Theme.animationsEnabled
             NumberAnimation {
+                id: slideAnimation
+
                 duration: Theme.expressiveDurations.expressiveSlowEffects
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.expressiveCurves.expressiveSlowEffects
@@ -131,7 +133,7 @@ Item {
             anchors.bottom: dockedJobs.top
             anchors.left: parent.left
             anchors.bottomMargin: dockedJobs.visible ? FilesMetrics.sidebarSectionSpacing : 0
-            width: Math.max(0, parent.layoutWidth - FilesMetrics.sidebarPadding * 2)
+            width: Math.max(0, parent.expandedWidth - FilesMetrics.sidebarPadding * 2)
             visible: parent.width > 0
         }
 
@@ -144,6 +146,20 @@ Item {
             width: dockedSidebar.width
             maximumHeight: parent.height * FilesMetrics.sidebarJobsShare
         }
+    }
+
+    DSidebarSplitter {
+        id: sidebarSplitter
+
+        anchors.top: sidebarSlot.top
+        anchors.bottom: sidebarSlot.bottom
+        anchors.left: sidebarSlot.right
+        anchors.leftMargin: -width / 2
+        visible: host.dockedOpen && !slideAnimation.running
+        cacheKey: "files"
+        defaultWidth: FilesMetrics.sidebarWidth
+        minimumWidth: FilesMetrics.sidebarMinWidth
+        maximumWidth: sidebarSlot.maximumWidth
     }
 
     Rectangle {
@@ -172,7 +188,7 @@ Item {
 
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: Math.max(FilesMetrics.sidebarMinWidth, Math.min(host.width - FilesMetrics.contentMarginH * 2, FilesMetrics.sidebarWidth))
+        width: Math.max(FilesMetrics.sidebarMinWidth, Math.min(host.width - FilesMetrics.contentMarginH * 2, sidebarSplitter.preferredWidth))
         visible: x > -width
         x: host.overlayOpen ? 0 : -width
         color: Theme.foregroundColor(Theme.surfaceContainerLow, true)
