@@ -476,7 +476,6 @@ FloatingWindow {
         internalPreview: false
         showHidden: window.showHidden
         previewOpen: window.previewOpen
-        previewExpandable: window.previewExpandable
         showActiveOutline: window.splitView
         gridResize: {
             if (!sidebarHost.sliding || pane.viewMode !== "grid")
@@ -505,7 +504,6 @@ FloatingWindow {
         }
         onPreviewToggleRequested: window.actions.runAction("togglePreview")
         onPreviewKeyRequested: (action, step) => previewDrawer.handleKey(action, step)
-        onPreviewExpandRequested: window.actions.runAction("previewExpand")
         onServerDialogRequested: window.dialogs.askServer()
         onConnectFailed: (uri, result) => window.dialogs.presentServer(uri, result)
         onRestoreRequested: window.actions.runAction("restore")

@@ -134,7 +134,6 @@ Item {
 
                         readonly property string path: overview.pathFor(overview.tabs[index], index)
                         readonly property var entries: overview.listings[path] ?? []
-                        readonly property var look: FolderAppearances.lookup(overview.titleFor(overview.tabs[index])?.path ?? "")
 
                         current: index === overview.currentIndex
                         hot: tabDrop.containsDrag
@@ -195,15 +194,12 @@ Item {
                             radius: Theme.fullRadius(width, height)
                             color: Theme.withAlpha(tabCard.contentColor, Theme.tonalTintAlpha)
 
-                            FileIcon {
+                            DIcon {
                                 anchors.centerIn: parent
-                                iconOverride: tabCard.look?.icon ?? ""
-                                glyph: overview.titleFor(overview.tabs[tabCard.index])?.icon ?? "folder"
-                                preferGlyph: true
+                                name: overview.titleFor(overview.tabs[tabCard.index])?.icon || "folder"
                                 size: Theme.iconSizeSmall
+                                filled: true
                                 color: tabCard.contentColor
-                                tint: tabCard.look?.color || "transparent"
-                                symbolic: true
                             }
                         }
 
