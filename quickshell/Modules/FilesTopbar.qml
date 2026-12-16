@@ -774,6 +774,13 @@ Item {
             anchors.fill: parent
         }
 
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.surfaceContainerLowest
+            visible: topbar.placeTitle !== ""
+            radius: Theme.fullRadius(width, height)
+        }
+
         StyledText {
             anchors.left: parent.left
             anchors.right: parent.right

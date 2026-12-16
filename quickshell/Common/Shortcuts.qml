@@ -157,6 +157,13 @@ Singleton {
             "scope": "window",
             "label": FileActions.label("newWindow")
         },
+        // {
+        //     "id": "closeWindow",
+        //     "keys": ["Ctrl+Q"],
+        //     "group": "navigation",
+        //     "scope": "window",
+        //     "label": FileActions.label("closeWindow")
+        // },
         {
             "id": "newTab",
             "keys": ["Ctrl+T"],
@@ -167,7 +174,7 @@ Singleton {
         },
         {
             "id": "closeTab",
-            "keys": ["Ctrl+W"],
+            "keys": ["Ctrl+Q"], // "Ctrl+W"
             "group": "navigation",
             "scope": "window",
             "label": I18n.tr("Close tab", "tooltip on the button closing a tab")

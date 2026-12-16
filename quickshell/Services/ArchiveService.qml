@@ -46,7 +46,8 @@ Singleton {
     }
 
     function adopt(archive) {
-        if (opened[archive])
+        // Prevent Trash/Recent/IDK from randomly adding "" as an archive and breaking things
+        if (opened[archive] || archive === "")
             return;
         const next = Object.assign({}, opened);
         next[archive] = true;

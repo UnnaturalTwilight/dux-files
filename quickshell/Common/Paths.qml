@@ -106,6 +106,91 @@ Singleton {
         }
     }
 
+    function glyphIcon(iconName) {
+        if (!iconName) return "";
+        if (iconName.endsWith("-symbolic"))
+            iconName = iconName.slice(0, -9);
+        switch (true) {
+        case iconName.startsWith("user-trash"):
+            return "delete";
+        case iconName === "user-home":
+        case iconName === "folder-home":
+            return "home";
+        case iconName === "user-desktop":
+        case iconName === "folder-desktop":
+            return "desktop_windows";
+        case iconName === "folder-download":
+            return "download";
+        case iconName === "folder-documents":
+            return "description";
+        case iconName === "folder-pictures":
+        case iconName === "folder-images":
+            return "image";
+        case iconName === "folder-videos":
+            return "movie";
+        case iconName === "folder-music":
+            return "music_note";
+        case iconName === "folder-templates":
+            return "file_copy";
+        case iconName === "folder-publicshare":
+            return "folder_shared";
+        case iconName === "folder-git":
+            return "folder_data";
+        case iconName === "folder-remote":
+            return "lan";
+        case iconName === "folder-projects":
+            return "settings";
+        case iconName === "folder-stack":
+            return "note_stack";
+        case iconName === "folder-code":
+            return "code";
+        case iconName === "folder":
+        case iconName === "inode-directory":
+            return "folder";
+        case iconName === "inode-symlink":
+            return "link";
+        case iconName === "emblem-unreadable":
+        case iconName === "lock":
+            return "lock";
+        case iconName.startsWith("drive-removable"):
+            return "usb";
+        case iconName.startsWith("drive-"):
+            return "hard_drive";
+        case iconName.startsWith("media-optical"):
+            return "album";
+        case iconName.startsWith("media-flash"):
+            return "sd_card";
+        case iconName.startsWith("network-"):
+            return "lan";
+        case iconName === "multimedia-player":
+        case iconName === "phone":
+            return "smartphone";
+        case iconName === "camera-photo":
+            return "photo_camera";
+        case iconName === "application-pdf":
+            return "picture_as_pdf";
+        case iconName.startsWith("image"):
+            return "image";
+        case iconName.startsWith("video"):
+            return "movie";
+        case iconName.startsWith("audio"):
+            return "music_note";
+        case iconName.startsWith("text"):
+            return "description";
+        case iconName.startsWith("application-x-executable"):
+        case iconName.startsWith("application-x-shellscript"):
+            return "terminal";
+        case iconName.startsWith("application-zip"):
+        case iconName.startsWith("application-gzip"):
+        case iconName.startsWith("application-zstd"):
+        case iconName.startsWith("application-x-7z"):
+        case iconName.startsWith("application-x-tar"):
+            return "folder_zip";
+        default:
+            return "";
+        }
+    }
+
     function copyPathToClipboard(path: string): void {
         Quickshell.clipboardText = path;
     }
