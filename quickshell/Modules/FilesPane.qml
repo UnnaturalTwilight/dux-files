@@ -34,6 +34,7 @@ FocusScope {
     property Item pathBarHost: null
     property int connectRequest: 0
     property point gridResize: Qt.point(0, 0)
+    property real bottomInset: 0
 
     readonly property alias path: browser.path
     readonly property alias canGoBack: browser.canGoBack
@@ -475,6 +476,14 @@ FocusScope {
             focusBody();
     }
 
+    // Lets the last rows scroll clear of a bar floating over the view.
+    Binding {
+        target: pane.scroller
+        property: "bottomMargin"
+        value: pane.bottomInset
+        when: pane.bottomInset > 0 && pane.scroller instanceof Flickable
+    }
+
     Timer {
         id: loneFolderSettle
 
@@ -611,7 +620,7 @@ FocusScope {
         }
         pathBarTrailing: pane.framed ? paneStatus : null
         pathBarHost: pane.pathBarHost
-        pathBarColor: Theme.surfaceContainerLowest
+        pathBarColor: Theme.toolbarFieldSurface
         emptyText: {
             if (pane.virtualActive)
                 return "";

@@ -41,9 +41,6 @@ Item {
     property bool flatNavigation: false
     property bool hostsPath: false
     property string placeTitle: ""
-    property int selectionCount: 0
-    property real selectionBytes: -1
-    property bool selectionActions: true
     property bool showTabOverview: false
     property bool overviewOpen: false
     property int tabCount: 1
@@ -55,13 +52,9 @@ Item {
     readonly property real uncollapsedCenterWidth: width - leftActions.width - rightActions.fixedWidth - FilesMetrics.topbarSpacing * 2
     readonly property real searchShareWidth: Math.max(FilesMetrics.searchMinWidth, Math.min(FilesMetrics.searchMaxWidth, centerWidth * FilesMetrics.searchShare))
     readonly property bool searchNarrow: hostsPath && uncollapsedCenterWidth < FilesMetrics.searchCollapseBelow
-    readonly property bool searchTakesAll: !hostsPath || (searchNarrow && (searchFocused || searchForced || search.text !== ""))
+    readonly property bool searchEngaged: searchFocused || searchForced || recentPopup.visible
+    readonly property bool searchTakesAll: !hostsPath || (searchNarrow && (searchEngaged || search.text !== ""))
     readonly property bool searchCollapsed: searchNarrow && !searchTakesAll
-    readonly property bool selectionShown: hostsPath && selectionCount > 1
-    readonly property string selectionText: {
-        const items = I18n.tr("%1 selected", "count of selected items").arg(selectionCount);
-        return selectionBytes < 0 ? items : `${items} · ${FileFormat.size(selectionBytes)}`;
-    }
 
     readonly property bool virtualActive: trashActive || recentActive
     readonly property bool creationBlocked: virtualActive || readOnly
@@ -212,8 +205,6 @@ Item {
     signal searchCleared
     signal locationRequested(var location)
     signal resultsRequested
-    signal selectionCleared
-    signal selectionActionRequested(string action)
     signal overviewToggled
     signal overviewDropHovered
 
@@ -719,7 +710,7 @@ Item {
         width: {
             if (topbar.searchTakesAll)
                 return topbar.centerWidth;
-            if (topbar.searchFocused || topbar.searchForced)
+            if (topbar.searchEngaged)
                 return Math.min(topbar.centerWidth, Math.max(topbar.searchShareWidth, FileBrowserMetrics.suggestionMinWidth));
             if (topbar.pathEditing && topbar.hostsPath)
                 return Math.min(topbar.searchShareWidth, Math.max(0, topbar.centerWidth - FileBrowserMetrics.suggestionMinWidth - FilesMetrics.topbarSpacing));
@@ -727,7 +718,7 @@ Item {
         }
         fieldHeight: FilesMetrics.topbarControlSize
         leftIconSize: Theme.iconSizeMedium
-        backgroundColor: Theme.surfaceContainerLowest
+        backgroundColor: Theme.toolbarFieldSurface
         bottomLeftRadius: radius * (1 - recentPopup.attachment)
         bottomRightRadius: bottomLeftRadius
         color: Theme.blend(Theme.foregroundColor(backgroundColor, !usePopupTransparency), recentPopup.containerColor, recentPopup.attachment)
@@ -776,7 +767,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.surfaceContainerLowest
+            color: Theme.toolbarFieldSurface
             visible: topbar.placeTitle !== ""
             radius: Theme.fullRadius(width, height)
         }
@@ -825,7 +816,8 @@ Item {
         id: recentPopup
 
         anchorItem: search
-        width: search.width
+        width: Math.min(topbar.width, Math.max(search.width, FileBrowserMetrics.suggestionMinWidth))
+        x: Math.max(-search.x, Math.min(I18n.isRtl ? search.width - width : 0, topbar.width - search.x - width))
         rows: topbar.recentSuggestions
         visible: topbar.recentSuggestions.length > 0
         onChosen: row => topbar.openRecent(row.path)
