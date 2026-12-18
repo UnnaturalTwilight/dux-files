@@ -144,6 +144,7 @@ Item {
         hasClipboard: live && ClipboardService.hasFiles
         hiddenShown: live && menus.mainWindow.showHidden
         extractable: live && menus.selectionIsExtractable()
+        copyUriAvailable: live ? NetworkService.uriForPath(menus.mainWindow.selectedPaths().length > 0 ? menus.mainWindow.selectedPaths()[0] : menus.mainWindow.activePane.path) !== "" : false
         inResults: live && menus.mainWindow.activePane.resultsActive
         inTrash: live && menus.mainWindow.activePane.trashActive
         trashAvailable: !live || NetworkService.trashable(menus.mainWindow.selectedPaths())
